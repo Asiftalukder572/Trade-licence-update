@@ -1,0 +1,278 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>অ্যাডভান্সড ট্রেড লাইসেন্স ডাটাবেস সিস্টেম</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Bengali:wght@400;700&display=swap" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    
+    <style>
+        :root { --primary: #073b4c; --secondary: #118ab2; --success: #06d6a0; --danger: #ef476f; --bg: #f8f9fa; }
+        body { font-family: 'Noto Sans Bengali', sans-serif; background: var(--bg); margin: 0; padding-bottom: 50px; }
+        
+        .header { background: var(--primary); color: white; padding: 30px; text-align: center; box-shadow: 0 4px 10px rgba(0,0,0,0.2); }
+        .container { max-width: 1200px; margin: 20px auto; padding: 0 15px; }
+        
+        /* Dashboard/Table */
+        .card { background: white; border-radius: 10px; padding: 25px; box-shadow: 0 5px 15px rgba(0,0,0,0.08); margin-bottom: 30px; }
+        .section-title { border-bottom: 2px solid var(--secondary); padding-bottom: 10px; margin-bottom: 20px; color: var(--primary); display: flex; justify-content: space-between; align-items: center; }
+        
+        table { width: 100%; border-collapse: collapse; margin-top: 10px; }
+        th, td { padding: 12px; border: 1px solid #ddd; text-align: left; font-size: 14px; }
+        th { background: var(--primary); color: white; }
+        .action-btn { cursor: pointer; border: none; padding: 5px 10px; border-radius: 4px; color: white; margin-right: 5px; }
+        
+        /* Form Accordion */
+        details { border: 1px solid #ddd; border-radius: 6px; margin-bottom: 10px; background: #fff; }
+        summary { padding: 15px; font-weight: bold; cursor: pointer; background: #f1f1f1; border-radius: 6px; }
+        .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 15px; padding: 15px; }
+        
+        label { display: block; font-weight: bold; margin-bottom: 5px; color: #555; font-size: 13px; }
+        input, select, textarea { width: 100%; padding: 10px; border: 1px solid #ccc; border-radius: 5px; box-sizing: border-box; }
+        
+        .sticky-tools { position: sticky; bottom: 0; background: white; padding: 15px; box-shadow: 0 -5px 15px rgba(0,0,0,0.1); display: flex; gap: 10px; justify-content: center; z-index: 1000; }
+        .btn { padding: 12px 25px; border: none; border-radius: 5px; color: white; font-weight: bold; cursor: pointer; display: flex; align-items: center; gap: 8px; }
+
+        /* Certificate Styles */
+        #certificate-area { background: #fff; width: 210mm; min-height: 297mm; padding: 20mm; margin: 20px auto; border: 15px solid var(--primary); box-sizing: border-box; position: relative; }
+        .cert-header { text-align: center; border-bottom: 3px solid var(--primary); padding-bottom: 10px; margin-bottom: 20px; }
+        .cert-row { display: flex; justify-content: space-between; margin-bottom: 10px; border-bottom: 1px dashed #ccc; padding: 5px 0; }
+        .cert-label { font-weight: bold; color: #333; }
+        .qr-box { display: flex; justify-content: center; margin-top: 20px; }
+        .watermark { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%) rotate(-30deg); font-size: 80px; color: rgba(0,0,0,0.03); font-weight: bold; white-space: nowrap; pointer-events: none; }
+    </style>
+</head>
+<body>
+
+<div class="header">
+    <h1><i class="fas fa-database"></i> ই-ফাইলিং স্মার্ট ডাটাবেস সিস্টেম</h1>
+    <p>মালিক: মোঃ আসিফুজ্জামান | রংপুর, বাংলাদেশ</p>
+</div>
+
+<div class="container">
+    <div class="card">
+        <h2 class="section-title">সংরক্ষিত প্রোফাইল তালিকা <span id="count" style="font-size: 14px; background: var(--secondary); color: white; padding: 2px 10px; border-radius: 10px;">০</span></h2>
+        <div style="overflow-x:auto;">
+            <table id="dataTable">
+                <thead>
+                    <tr>
+                        <th>লাইসেন্স নং</th>
+                        <th>প্রতিষ্ঠানের নাম</th>
+                        <th>মালিক</th>
+                        <th>মোবাইল</th>
+                        <th>অ্যাকশন</th>
+                    </tr>
+                </thead>
+                <tbody id="dbBody"></tbody>
+            </table>
+        </div>
+    </div>
+
+    <div class="card" id="form-section">
+        <h2 class="section-title">তথ্য সংশোধন ও ইনপুট ফর্ম <span id="mode" style="color: var(--danger); font-size: 14px;">(নতুন মোড)</span></h2>
+        <input type="hidden" id="editKey">
+        
+        <details open>
+            <summary>১-৩. লাইসেন্স, মালিক ও প্রতিষ্ঠানের তথ্য</summary>
+            <div class="form-grid">
+                <div><label>লাইসেন্স নম্বর</label><input type="text" id="licNo" value="15-BHP-2026-001"></div>
+                <div><label>ইস্যুর তারিখ</label><input type="date" id="issueDate"></div>
+                <div><label>মেয়াদ উত্তীর্ণের তারিখ</label><input type="date" id="expDate"></div>
+                <div><label>মালিকের নাম (বাংলা)</label><input type="text" id="ownerBn" value="মোঃ আসিফুজ্জামান"></div>
+                <div><label>মালিকের নাম (ইংরেজি)</label><input type="text" id="ownerEn" value="Md. Asifuzzaman"></div>
+                <div><label>এনআইডি (NID)</label><input type="text" id="nid" value="4663331025"></div>
+                <div><label>পিতার নাম</label><input type="text" id="father" value="মৃত মুসা তালুকদার"></div>
+                <div><label>মোবাইল নম্বর</label><input type="tel" id="mobile" value="01700000000"></div>
+                <div><label>প্রতিষ্ঠানের নাম (বাংলা)</label><input type="text" id="bizBn" value="ই-ফাইলিং পেপারস"></div>
+                <div><label>ব্যবসার ধরন</label><input type="text" id="bizType" value="অনলাইন সেবা ও আইটি সাপোর্ট"></div>
+                <div style="grid-column: span 2;"><label>পূর্ণ ঠিকানা</label><input type="text" id="address" value="সেরুডাঙ্গা, মিঠাপুকুর, রংপুর"></div>
+            </div>
+        </details>
+
+        <details>
+            <summary>৪-১৫. আর্থিক, কর্মী, ডিজিটাল ও জরুরি তথ্য</summary>
+            <div class="form-grid">
+                <div><label>বিনিয়োগ (টাকা)</label><input type="number" id="capital" value="500000"></div>
+                <div><label>টিিন (TIN) নম্বর</label><input type="text" id="tin"></div>
+                <div><label>কর্মচারী সংখ্যা</label><input type="number" id="employees" value="2"></div>
+                <div><label>জরুরি যোগাযোগ (নাম)</label><input type="text" id="emgName" value="শারমিন খাতুন"></div>
+                <div><label>সম্পর্ক</label><input type="text" id="emgRel" value="স্ত্রী"></div>
+                <div><label>নমিনির নাম</label><input type="text" id="nominee" value="শারমিন খাতুন"></div>
+                <div><label>পাসওয়ার্ড/লগইন আইডি</label><input type="text" id="loginId"></div>
+                <div><label>বিবিধ তথ্য</label><textarea id="otherInfo"></textarea></div>
+            </div>
+        </details>
+    </div>
+
+    <div id="pdf-content">
+        <div id="certificate-area">
+            <div class="watermark">ই-ফাইলিং পেপারস</div>
+            <div class="cert-header">
+                <h2 style="margin:0;">গণপ্রজাতন্ত্রী বাংলাদেশ সরকার</h2>
+                <h1 style="margin:10px 0; color: var(--primary);">ট্রেড লাইসেন্স</h1>
+                <p>১৫ নং বড় হযরতপুর ইউনিয়ন পরিষদ, মিঠাপুকুর, রংপুর</p>
+            </div>
+            
+            <div id="preview-data">
+                </div>
+
+            <div class="qr-box" id="qrcode"></div>
+            
+            <div style="margin-top: 50px; display: flex; justify-content: space-between;">
+                <div style="text-align:center; border-top: 1px solid #000; width: 150px; padding-top: 5px;">সচিব</div>
+                <div style="text-align:center; border-top: 1px solid #000; width: 150px; padding-top: 5px;">চেয়ারম্যান</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="sticky-tools">
+    <button onclick="updatePreview()" class="btn" style="background: var(--secondary);"><i class="fas fa-sync"></i> প্রিভিউ দেখুন</button>
+    <button onclick="saveData()" class="btn" style="background: var(--success);"><i class="fas fa-save"></i> সেভ করুন</button>
+    <button onclick="downloadPDF()" class="btn" style="background: var(--danger);"><i class="fas fa-file-pdf"></i> ডাউনলোড PDF</button>
+    <button onclick="resetForm()" class="btn" style="background: #6c757d;"><i class="fas fa-redo"></i> নতুন ফর্ম</button>
+</div>
+
+<script>
+    // ডেটাবেস লোড করা
+    let db = JSON.parse(localStorage.getItem('asif_db')) || [];
+
+    // পেজ লোড হলে টেবিল আপডেট করা
+    window.onload = () => {
+        const today = new Date().toISOString().split('T')[0];
+        document.getElementById('issueDate').value = today;
+        renderTable();
+        updatePreview();
+    };
+
+    // প্রিভিউ আপডেট ফাংশন
+    function updatePreview() {
+        const data = {
+            licNo: document.getElementById('licNo').value,
+            owner: document.getElementById('ownerBn').value,
+            biz: document.getElementById('bizBn').value,
+            addr: document.getElementById('address').value,
+            type: document.getElementById('bizType').value,
+            exp: document.getElementById('expDate').value
+        };
+
+        const html = `
+            <div class="cert-row"><span class="cert-label">লাইসেন্স নম্বর:</span> <span>${data.licNo}</span></div>
+            <div class="cert-row"><span class="cert-label">প্রতিষ্ঠানের নাম:</span> <span>${data.biz}</span></div>
+            <div class="cert-row"><span class="cert-label">মালিকের নাম:</span> <span>${data.owner}</span></div>
+            <div class="cert-row"><span class="cert-label">ব্যবসার ধরন:</span> <span>${data.type}</span></div>
+            <div class="cert-row"><span class="cert-label">ঠিকানা:</span> <span>${data.addr}</span></div>
+            <div class="cert-row"><span class="cert-label">মেয়াদ উত্তীর্ণ:</span> <span style="color:red; font-weight:bold;">${data.exp || 'N/A'}</span></div>
+        `;
+        document.getElementById('preview-data').innerHTML = html;
+
+        // কিউআর কোড জেনারেশন
+        const qrContainer = document.getElementById("qrcode");
+        qrContainer.innerHTML = "";
+        new QRCode(qrContainer, {
+            text: `Lic:${data.licNo} | Owner:${data.owner} | Biz:${data.biz}`,
+            width: 120,
+            height: 120
+        });
+    }
+
+    // ডেটা সেভ করা (Save/Update)
+    function saveData() {
+        const lic = document.getElementById('licNo').value;
+        if(!lic) return alert("লাইসেন্স নম্বর দিন!");
+
+        const record = {
+            licNo: lic,
+            ownerBn: document.getElementById('ownerBn').value,
+            bizBn: document.getElementById('bizBn').value,
+            mobile: document.getElementById('mobile').value,
+            issueDate: document.getElementById('issueDate').value,
+            expDate: document.getElementById('expDate').value,
+            address: document.getElementById('address').value,
+            nid: document.getElementById('nid').value,
+            father: document.getElementById('father').value,
+            bizType: document.getElementById('bizType').value
+        };
+
+        const editKey = document.getElementById('editKey').value;
+        if(editKey) {
+            db[editKey] = record;
+            document.getElementById('editKey').value = "";
+            document.getElementById('mode').innerText = "(নতুন মোড)";
+        } else {
+            db.push(record);
+        }
+
+        localStorage.setItem('asif_db', JSON.stringify(db));
+        alert("সফলভাবে সেভ করা হয়েছে!");
+        renderTable();
+        updatePreview();
+    }
+
+    // টেবিল রেন্ডার করা
+    function renderTable() {
+        const tbody = document.getElementById('dbBody');
+        tbody.innerHTML = "";
+        document.getElementById('count').innerText = db.length;
+
+        db.forEach((item, index) => {
+            const tr = `<tr>
+                <td>${item.licNo}</td>
+                <td>${item.bizBn}</td>
+                <td>${item.ownerBn}</td>
+                <td>${item.mobile}</td>
+                <td>
+                    <button class="action-btn" style="background:var(--secondary)" onclick="editRecord(${index})"><i class="fas fa-edit"></i></button>
+                    <button class="action-btn" style="background:var(--danger)" onclick="deleteRecord(${index})"><i class="fas fa-trash"></i></button>
+                </td>
+            </tr>`;
+            tbody.innerHTML += tr;
+        });
+    }
+
+    // এডিট ফাংশন
+    function editRecord(index) {
+        const item = db[index];
+        document.getElementById('licNo').value = item.licNo;
+        document.getElementById('ownerBn').value = item.ownerBn;
+        document.getElementById('bizBn').value = item.bizBn;
+        document.getElementById('mobile').value = item.mobile;
+        document.getElementById('address').value = item.address;
+        document.getElementById('editKey').value = index;
+        document.getElementById('mode').innerText = "(সম্পাদনা মোড)";
+        window.scrollTo(0, document.getElementById('form-section').offsetTop);
+        updatePreview();
+    }
+
+    // ডিলিট ফাংশন
+    function deleteRecord(index) {
+        if(confirm("আপনি কি এটি ডিলিট করতে চান?")) {
+            db.splice(index, 1);
+            localStorage.setItem('asif_db', JSON.stringify(db));
+            renderTable();
+        }
+    }
+
+    // পিডিএফ ডাউনলোড
+    function downloadPDF() {
+        const element = document.getElementById('certificate-area');
+        const opt = {
+            margin: 0,
+            filename: `Trade_License_${document.getElementById('licNo').value}.pdf`,
+            image: { type: 'jpeg', quality: 0.98 },
+            html2canvas: { scale: 2 },
+            jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' }
+        };
+        html2pdf().set(opt).from(element).save();
+    }
+
+    function resetForm() {
+        location.reload();
+    }
+</script>
+
+</body>
+</html>
